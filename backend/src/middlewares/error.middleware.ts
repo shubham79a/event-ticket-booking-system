@@ -1,6 +1,9 @@
-import { NextFunction, Request, Response } from 'express';
+import { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ZodError } from 'zod';
 
+/**
+ * Operational application error with an explicit HTTP status code.
+ */
 export class AppError extends Error {
   constructor(
     public readonly statusCode: number,
@@ -11,6 +14,20 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * Wraps an async Express route handler and forwards rejected promises to errorHandler.
+ */
+export function asyncHandler(
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<void>
+): RequestHandler {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+/**
+ * Global Express error-handling middleware normalizing Zod, AppError, and unexpected errors.
+ */
 export function errorHandler(
   err: unknown,
   _req: Request,

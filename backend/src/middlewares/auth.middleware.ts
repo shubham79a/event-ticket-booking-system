@@ -1,13 +1,7 @@
 import { Role } from '@prisma/client';
 import { NextFunction, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
+import { AuthPayload, verifyToken } from '../utils/jwt';
 import { AppError } from './error.middleware';
-
-export interface AuthPayload {
-  userId: string;
-  role: Role;
-}
 
 declare global {
   namespace Express {
@@ -17,6 +11,9 @@ declare global {
   }
 }
 
+/**
+ * Verifies the Bearer JWT from the Authorization header and attaches req.user.
+ */
 export function authenticate(req: Request, _res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -31,14 +28,16 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
   }
 
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AuthPayload;
-    req.user = { userId: decoded.userId, role: decoded.role };
+    req.user = verifyToken(token);
     next();
   } catch {
     next(new AppError(401, 'Invalid or expired token'));
   }
 }
 
+/**
+ * Restricts route access to users whose role is included in allowedRoles.
+ */
 export function authorize(...allowedRoles: Role[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user) {
