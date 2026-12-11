@@ -8,8 +8,8 @@ datasource db {
 }
 
 enum Role {
-  USER
-  ADMIN
+  ATTENDEE
+  ORGANIZER
 }
 
 enum BookingStatus {
@@ -22,7 +22,7 @@ model User {
   name         String
   email        String    @unique
   passwordHash String
-  role         Role      @default(USER)
+  role         Role      @default(ATTENDEE)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   bookings     Booking[]
