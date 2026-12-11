@@ -21,10 +21,30 @@ function formatEvent(event: Event): EventResponse {
   };
 }
 
-function assertValidUuid(id: string): void {
+async function findEventOrThrow(id: string): Promise<Event> {
   if (!UUID_REGEX.test(id)) {
     throw new AppError(404, 'Event not found');
   }
+
+  const event = await prisma.event.findUnique({
+    where: { id },
+  });
+
+  if (!event) {
+    throw new AppError(404, 'Event not found');
+  }
+
+  return event;
+}
+
+async function findOwnedEventOrThrow(id: string, organizerId: string): Promise<Event> {
+  const event = await findEventOrThrow(id);
+
+  if (event.organizerId !== organizerId) {
+    throw new AppError(403, 'Forbidden');
+  }
+
+  return event;
 }
 
 /**
@@ -94,16 +114,7 @@ export async function listEvents(filters: ListEventsQuery): Promise<EventRespons
  * Fetches a single event by ID or throws 404 if not found.
  */
 export async function getEventById(id: string): Promise<EventResponse> {
-  assertValidUuid(id);
-
-  const event = await prisma.event.findUnique({
-    where: { id },
-  });
-
-  if (!event) {
-    throw new AppError(404, 'Event not found');
-  }
-
+  const event = await findEventOrThrow(id);
   return formatEvent(event);
 }
 
@@ -115,19 +126,7 @@ export async function updateEvent(
   organizerId: string,
   input: UpdateEventInput
 ): Promise<EventResponse> {
-  assertValidUuid(id);
-
-  const existing = await prisma.event.findUnique({
-    where: { id },
-  });
-
-  if (!existing) {
-    throw new AppError(404, 'Event not found');
-  }
-
-  if (existing.organizerId !== organizerId) {
-    throw new AppError(403, 'Forbidden');
-  }
+  const existing = await findOwnedEventOrThrow(id, organizerId);
 
   const data: Prisma.EventUpdateInput = {
     ...(input.eventCode !== undefined && { eventCode: input.eventCode }),
@@ -159,19 +158,7 @@ export async function updateEvent(
  * Deletes an event after verifying it exists and belongs to the requesting organizer.
  */
 export async function deleteEvent(id: string, organizerId: string): Promise<void> {
-  assertValidUuid(id);
-
-  const existing = await prisma.event.findUnique({
-    where: { id },
-  });
-
-  if (!existing) {
-    throw new AppError(404, 'Event not found');
-  }
-
-  if (existing.organizerId !== organizerId) {
-    throw new AppError(403, 'Forbidden');
-  }
+  await findOwnedEventOrThrow(id, organizerId);
 
   await prisma.event.delete({
     where: { id },

@@ -16,15 +16,7 @@ export const createEventSchema = z.object({
   totalSeats: z.coerce.number().int().positive('Total seats must be greater than 0'),
 });
 
-export const updateEventSchema = z.object({
-  eventCode: z.string().trim().min(1, 'Event code cannot be empty').optional(),
-  name: z.string().trim().min(1, 'Event name cannot be empty').optional(),
-  venue: z.string().trim().min(1, 'Venue cannot be empty').optional(),
-  category: z.string().trim().min(1, 'Category cannot be empty').optional(),
-  dateTime: futureDateSchema.optional(),
-  ticketPrice: z.coerce.number().min(0, 'Ticket price must be non-negative').optional(),
-  totalSeats: z.coerce.number().int().positive('Total seats must be greater than 0').optional(),
-});
+export const updateEventSchema = createEventSchema.partial();
 
 export const listEventsQuerySchema = z.object({
   search: z.string().trim().optional(),
