@@ -25,6 +25,7 @@ model User {
   role         Role      @default(ATTENDEE)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  events       Event[]
   bookings     Booking[]
 }
 
@@ -36,9 +37,12 @@ model Event {
   category       String
   dateTime       DateTime
   ticketPrice    Decimal   @db.Decimal(10, 2)
-  seatsAvailable Int
+  totalSeats     Int
+  availableSeats Int
+  organizerId    String    @db.Uuid
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  organizer      User      @relation(fields: [organizerId], references: [id], onDelete: Cascade)
   bookings       Booking[]
 }
 
