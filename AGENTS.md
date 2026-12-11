@@ -6,6 +6,8 @@
 
 - **Frontend**: React, TypeScript, Vite, Tailwind CSS, Vitest + React Testing Library.
 
+- Architecture: Keep a clean, pragmatic layered flow (`server.ts` -> `app.ts` -> `middlewares` -> `routes` -> `controllers` -> `services` -> `prisma`). Do NOT create pass-through repository wrappers around Prisma; call the shared Prisma client directly inside `services/`.
+
 ## Strict TDD Workflow (Red → Green → Refactor)
 NEVER write tests and implementation in the same turn.
 - **RED**: Write ONLY failing tests and stop so the user can run them and commit.
