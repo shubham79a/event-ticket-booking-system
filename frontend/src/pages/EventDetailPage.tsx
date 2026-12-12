@@ -93,7 +93,7 @@ export function EventDetailPage() {
       <div className="mx-auto max-w-2xl rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
         <p className="text-base font-semibold text-rose-900">{loadError || 'Event not found'}</p>
         <Link
-          to="/"
+          to="/events"
           className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -110,7 +110,7 @@ export function EventDetailPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link
-        to="/"
+        to="/events"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
       >
         <ArrowLeft className="h-4 w-4" />

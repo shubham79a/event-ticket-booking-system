@@ -1,17 +1,26 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, LogIn } from 'lucide-react';
+import { AlreadySignedInCard } from '../components/AlreadySignedInCard';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../lib/format';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { user, isLoading, login } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (isLoading) {
+    return <div className="mx-auto h-72 max-w-md animate-pulse rounded-3xl bg-white p-8" />;
+  }
+
+  if (user) {
+    return <AlreadySignedInCard actionLabel="signing in to another account" />;
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

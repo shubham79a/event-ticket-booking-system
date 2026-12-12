@@ -124,7 +124,7 @@ export function OrganizerPage() {
           <strong>ORGANIZER</strong> account to create and manage events.
         </p>
         <Link
-          to="/"
+          to="/events"
           className="mt-5 inline-block rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
         >
           Browse Events

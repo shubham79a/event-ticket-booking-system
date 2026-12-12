@@ -37,6 +37,9 @@ export function Navbar() {
 
         <nav className="hidden items-center gap-1 md:flex">
           <NavLink to="/" end className={navLinkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/events" className={navLinkClass}>
             Events
           </NavLink>
           {user && (
@@ -105,6 +108,9 @@ export function Navbar() {
         <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              Home
+            </NavLink>
+            <NavLink to="/events" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Events
             </NavLink>
             {user && (

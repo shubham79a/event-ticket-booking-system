@@ -1,20 +1,31 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, UserPlus } from 'lucide-react';
+import { AlreadySignedInCard } from '../components/AlreadySignedInCard';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../lib/format';
 import type { Role } from '../types/api';
 
 export function RegisterPage() {
-  const { register } = useAuth();
+  const { user, isLoading, register } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialRole: Role = searchParams.get('role') === 'ORGANIZER' ? 'ORGANIZER' : 'ATTENDEE';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('ATTENDEE');
+  const [role, setRole] = useState<Role>(initialRole);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (isLoading) {
+    return <div className="mx-auto h-96 max-w-md animate-pulse rounded-3xl bg-white p-8" />;
+  }
+
+  if (user) {
+    return <AlreadySignedInCard actionLabel="creating a new account" />;
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

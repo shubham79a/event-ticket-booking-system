@@ -112,7 +112,7 @@ export function MyBookingsPage() {
             mounted yet. Once enabled, all your confirmed and cancelled bookings will appear here.
           </p>
           <Link
-            to="/"
+            to="/events"
             className="mt-5 inline-block rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
           >
             Browse Events
@@ -137,7 +137,7 @@ export function MyBookingsPage() {
             Explore upcoming events and reserve your seats.
           </p>
           <Link
-            to="/"
+            to="/events"
             className="mt-4 inline-block rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             Explore Events
