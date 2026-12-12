@@ -1,5 +1,5 @@
 Tool: Google Antigravity IDE
-Session: 02 - TDD Loop 2 Events Tests
+Session: 02 - TDD Loop 3 Events 
 
 ## User
 Read AGENTS.md, backend/prisma/schema.prisma, backend/src/routes/, and check how the booking API calls are written inside frontend/src/ first so our field names and response shapes match both the schema and the frontend. Let's start TDD Loop 3 for Bookings—stick strictly to the RED phase and write only failing integration tests in backend/tests/bookings.test.ts, no booking routes, controllers, services, or validators yet. Cover POST /api/bookings (logged-in user books seats for an upcoming event with 201 and decrements availableSeats, booking more seats than available returns 409 or 400, past event returns 400, missing token returns 401, and invalid seat counts like 0 or negative return 400), a concurrency race test using Promise.all when only 1 seat is left so only one request gets 201 while the rest fail with 409/400 and availableSeats never goes below 0, GET /api/bookings/my (200 with only the current user's bookings and event info, 401 without token), and PATCH /api/bookings/:id/cancel (booking owner cancels with 200 and restores availableSeats, another user gets 403, and cancelling an already-cancelled booking fails with 400 or 409 without double-restoring seats). Run npm test in backend/ and stop there.

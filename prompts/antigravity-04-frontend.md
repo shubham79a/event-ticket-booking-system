@@ -1,5 +1,5 @@
 Tool: Google Antigravity IDE
-Session: 02 - TDD Loop 2 Events Tests
+Session: 02 - Frontend
 
 ## User
 Read AGENTS.md, inspect what is currently inside frontend/, and check schema.prisma, config/env.ts, /routes, and /validators so all field names, roles (ATTENDEE and ORGANIZER), default backend port, and API response shapes match our backend exactly. Let's build the frontend application now and wire it to our backend API using an environment variable (VITE_API_URL or NEXT_PUBLIC_API_URL) defaulting to our backend's local port, and make sure backend CORS allows the frontend origin.
