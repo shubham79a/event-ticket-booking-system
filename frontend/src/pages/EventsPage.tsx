@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link } from 'react-router-dom';
 import { CalendarPlus, CalendarSearch, MapPin, Search, Sparkles, X } from 'lucide-react';
 import { EventCard } from '../components/EventCard';
+import {
+  buildCategoryOptions,
+  DEFAULT_EVENT_FILTERS,
+  EventFilterBar,
+  filterAndSortEvents,
+  type EventFilterState,
+} from '../components/EventFilterBar';
 import { useAuth } from '../context/AuthContext';
 import { eventsApi } from '../lib/api';
 import { extractErrorMessage } from '../lib/format';
@@ -12,15 +19,15 @@ export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [search, setSearch] = useState('');
   const [venue, setVenue] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [filters, setFilters] = useState<EventFilterState>(DEFAULT_EVENT_FILTERS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadEvents = useCallback(async (filters: { search?: string; venue?: string }) => {
+  const loadEvents = useCallback(async (query: { search?: string; venue?: string }) => {
     setIsLoading(true);
     setError(null);
     try {
-      const list = await eventsApi.list(filters);
+      const list = await eventsApi.list(query);
       setEvents(list);
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to load events'));
@@ -33,32 +40,36 @@ export function EventsPage() {
     void loadEvents({});
   }, [loadEvents]);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(events.map((ev) => ev.category.trim()).filter(Boolean)));
-    return unique.sort((a, b) => a.localeCompare(b));
-  }, [events]);
+  const categories = useMemo(() => buildCategoryOptions(events), [events]);
 
-  const visibleEvents = useMemo(() => {
-    if (selectedCategory === 'ALL') {
-      return events;
-    }
-    return events.filter((ev) => ev.category.trim() === selectedCategory);
-  }, [events, selectedCategory]);
+  const visibleEvents = useMemo(
+    () => filterAndSortEvents(events, filters),
+    [events, filters]
+  );
 
   const handleFilterSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setSelectedCategory('ALL');
+    setFilters((prev) => ({ ...prev, category: 'ALL' }));
     void loadEvents({ search, venue });
+  };
+
+  const handleResetFilterBar = () => {
+    setFilters(DEFAULT_EVENT_FILTERS);
   };
 
   const handleClearFilters = () => {
     setSearch('');
     setVenue('');
-    setSelectedCategory('ALL');
+    setFilters(DEFAULT_EVENT_FILTERS);
     void loadEvents({});
   };
 
-  const hasFilters = Boolean(search.trim() || venue.trim() || selectedCategory !== 'ALL');
+  const hasFilterBarFilters =
+    filters.category !== 'ALL' ||
+    filters.priceRange !== 'ALL' ||
+    filters.availableOnly;
+
+  const hasFilters = Boolean(search.trim() || venue.trim() || hasFilterBarFilters);
 
   return (
     <div className="space-y-8">
@@ -148,34 +159,13 @@ export function EventsPage() {
           )}
         </div>
 
-        {!isLoading && categories.length > 1 && (
-          <div className="mb-6 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('ALL')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                selectedCategory === 'ALL'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              All Categories
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  selectedCategory === cat
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+        {!isLoading && !error && (events.length > 0 || hasFilterBarFilters) && (
+          <EventFilterBar
+            categories={categories}
+            filters={filters}
+            onChange={setFilters}
+            onResetAll={handleResetFilterBar}
+          />
         )}
 
         {isLoading ? (

@@ -14,6 +14,10 @@ export function formatCurrency(amount: number | string): string {
   }).format(numericAmount);
 }
 
+export function isEventPast(dateTime: string, referenceMs = Date.now()): boolean {
+  return new Date(dateTime).getTime() <= referenceMs;
+}
+
 export function formatDateTime(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {

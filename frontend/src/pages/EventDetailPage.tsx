@@ -9,9 +9,10 @@ import {
   Ticket,
   Users,
 } from 'lucide-react';
+import { FilterDropdown, type FilterDropdownOption } from '../components/FilterDropdown';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, bookingsApi, eventsApi } from '../lib/api';
-import { extractErrorMessage, formatCurrency, formatDateTime } from '../lib/format';
+import { extractErrorMessage, formatCurrency, formatDateTime, isEventPast } from '../lib/format';
 import type { EventItem } from '../types/api';
 
 export function EventDetailPage() {
@@ -48,17 +49,20 @@ export function EventDetailPage() {
 
   const handleBook = async (e: FormEvent) => {
     e.preventDefault();
-    if (!event) return;
+    if (!event || isEventPast(event.dateTime)) return;
 
     setBookingError(null);
     setEndpointDisabledNotice(null);
     setBookingSuccess(null);
     setIsBooking(true);
 
+    const seatsToBook = Math.min(tickets, Math.min(10, event.availableSeats));
+    if (seatsToBook <= 0) return;
+
     try {
       const booking = await bookingsApi.create({
         eventId: event.id,
-        tickets,
+        tickets: seatsToBook,
       });
       setBookingSuccess(
         `Booking confirmed for ${booking.tickets} ticket(s)! Total: ${formatCurrency(
@@ -103,9 +107,21 @@ export function EventDetailPage() {
     );
   }
 
+  const isPast = isEventPast(event.dateTime);
   const maxSelectable = Math.min(10, event.availableSeats);
   const isSoldOut = event.availableSeats <= 0;
-  const totalAmount = event.ticketPrice * tickets;
+  const selectedTickets = maxSelectable > 0 ? Math.min(tickets, maxSelectable) : 0;
+  const totalAmount = event.ticketPrice * selectedTickets;
+  const seatOptions: FilterDropdownOption[] =
+    maxSelectable > 0
+      ? Array.from({ length: maxSelectable }, (_, idx) => {
+          const qty = idx + 1;
+          return {
+            value: String(qty),
+            label: `${qty} ${qty === 1 ? 'seat' : 'seats'}`,
+          };
+        })
+      : [{ value: '0', label: '0 seats available' }];
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -171,11 +187,11 @@ export function EventDetailPage() {
             </span>
           </div>
 
-          {isSoldOut ? (
+          {!isPast && isSoldOut ? (
             <div className="mt-6 rounded-2xl bg-rose-50 p-4 text-center text-sm font-medium text-rose-800">
               This event is currently sold out.
             </div>
-          ) : !user ? (
+          ) : !isPast && !user ? (
             <div className="mt-6 space-y-4">
               <p className="text-sm text-slate-600">
                 Sign in to your account to reserve seats for this event.
@@ -190,25 +206,34 @@ export function EventDetailPage() {
             </div>
           ) : (
             <form onSubmit={handleBook} className="mt-6 space-y-4">
+              {isPast && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                  <div>
+                    <p className="font-semibold text-slate-900">Event Ended</p>
+                    <p className="mt-0.5 text-slate-600">
+                      This event has already ended. Ticket booking is closed.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label
                   htmlFor="ticket-quantity"
-                  className="block text-sm font-medium text-slate-700"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
                   Number of seats
                 </label>
-                <select
+                <FilterDropdown
                   id="ticket-quantity"
-                  value={tickets}
-                  onChange={(e) => setTickets(Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none"
-                >
-                  {Array.from({ length: maxSelectable }, (_, idx) => idx + 1).map((qty) => (
-                    <option key={qty} value={qty}>
-                      {qty} {qty === 1 ? 'seat' : 'seats'}
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Number of seats"
+                  fullWidth
+                  disabled={isPast}
+                  value={String(selectedTickets)}
+                  options={seatOptions}
+                  onChange={(val) => setTickets(Number(val))}
+                />
               </div>
 
               <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
@@ -249,11 +274,15 @@ export function EventDetailPage() {
 
               <button
                 type="submit"
-                disabled={isBooking}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isBooking || isPast}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:border disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"
               >
                 <Ticket className="h-4 w-4" />
-                {isBooking ? 'Confirming...' : `Confirm Booking (${tickets})`}
+                {isPast
+                  ? 'Booking Closed'
+                  : isBooking
+                    ? 'Confirming...'
+                    : `Confirm Booking (${selectedTickets})`}
               </button>
             </form>
           )}
