@@ -1,22 +1,8 @@
 import { Request, Response } from 'express';
-import { AppError, asyncHandler } from '../middlewares/error.middleware';
+import { asyncHandler } from '../middlewares/error.middleware';
 import * as bookingService from '../services/booking.service';
+import { getAuthenticatedUserId, getRouteParam } from '../utils/request';
 import { createBookingSchema } from '../validators/booking.validator';
-
-function getAuthenticatedUserId(req: Request): string {
-  if (!req.user) {
-    throw new AppError(401, 'Unauthorized');
-  }
-  return req.user.userId;
-}
-
-function getBookingIdParam(req: Request): string {
-  const { id } = req.params;
-  if (typeof id !== 'string') {
-    throw new AppError(400, 'Invalid booking ID');
-  }
-  return id;
-}
 
 /**
  * Handles POST /api/bookings.
@@ -40,7 +26,7 @@ export const listMy = asyncHandler(async (req: Request, res: Response): Promise<
  */
 export const cancel = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const booking = await bookingService.cancelBooking(
-    getBookingIdParam(req),
+    getRouteParam(req, 'id', 'Invalid booking ID'),
     getAuthenticatedUserId(req)
   );
   res.status(200).json({ booking });

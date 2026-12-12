@@ -243,6 +243,54 @@ describe('Bookings API', () => {
       const persistedBookings = await prisma.booking.findMany({ where: { eventId: event.id } });
       expect(persistedBookings).toHaveLength(1);
     });
+
+    it('handles a multi-user concurrent burst of 10 simultaneous requests for 3 remaining seats with exact seat accounting', async () => {
+      const organizer = await registerUser('ORGANIZER', 'organizer@example.com');
+      const attendees = await Promise.all(
+        Array.from({ length: 10 }, (_, idx) =>
+          registerUser('ATTENDEE', `burst${idx + 1}@example.com`, `Burst User ${idx + 1}`)
+        )
+      );
+
+      const event = await createUpcomingEvent(organizer.token, {
+        eventCode: 'EVT-BURST-3',
+        totalSeats: 3,
+      });
+
+      const responses = await Promise.all(
+        attendees.map((attendee) =>
+          request(app)
+            .post('/api/bookings')
+            .set('Authorization', `Bearer ${attendee.token}`)
+            .send({
+              eventId: event.id,
+              tickets: 1,
+            })
+        )
+      );
+
+      const successes = responses.filter((res) => res.status === 201);
+      const failures = responses.filter((res) => res.status !== 201);
+
+      expect(successes).toHaveLength(3);
+      expect(failures).toHaveLength(7);
+      for (const failure of failures) {
+        expect([400, 409]).toContain(failure.status);
+      }
+
+      const persistedEvent = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(persistedEvent?.availableSeats).toBe(0);
+      expect(persistedEvent!.availableSeats).toBeGreaterThanOrEqual(0);
+
+      const persistedBookings = await prisma.booking.findMany({
+        where: { eventId: event.id, status: 'CONFIRMED' },
+      });
+      expect(persistedBookings).toHaveLength(3);
+
+      const totalBookedSeats = persistedBookings.reduce((sum, b) => sum + b.tickets, 0);
+      expect(totalBookedSeats).toBe(3);
+      expect(persistedEvent!.totalSeats - totalBookedSeats).toBe(persistedEvent!.availableSeats);
+    });
   });
 
   describe('GET /api/bookings/my', () => {

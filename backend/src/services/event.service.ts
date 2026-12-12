@@ -1,20 +1,21 @@
 import { Event, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { AppError } from '../middlewares/error.middleware';
+import { isValidUuid } from '../utils/validation';
 import {
   CreateEventInput,
   ListEventsQuery,
   UpdateEventInput,
 } from '../validators/event.validator';
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export type EventResponse = Omit<Event, 'ticketPrice'> & {
   ticketPrice: number;
 };
 
-function formatEvent(event: Event): EventResponse {
+/**
+ * Converts a Prisma Event record into a JSON-safe response with numeric ticketPrice.
+ */
+export function formatEvent(event: Event): EventResponse {
   return {
     ...event,
     ticketPrice: Number(event.ticketPrice),
@@ -22,7 +23,7 @@ function formatEvent(event: Event): EventResponse {
 }
 
 async function findEventOrThrow(id: string): Promise<Event> {
-  if (!UUID_REGEX.test(id)) {
+  if (!isValidUuid(id)) {
     throw new AppError(404, 'Event not found');
   }
 

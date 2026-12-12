@@ -1,18 +1,13 @@
 import { Booking, Event, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { AppError } from '../middlewares/error.middleware';
+import { isValidUuid } from '../utils/validation';
 import { CreateBookingInput } from '../validators/booking.validator';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type BookingEventResponse = Omit<Event, 'ticketPrice'> & {
-  ticketPrice: number;
-};
+import { EventResponse, formatEvent } from './event.service';
 
 export type BookingResponse = Omit<Booking, 'totalPrice'> & {
   totalPrice: number;
-  event?: BookingEventResponse;
+  event?: EventResponse;
 };
 
 type BookingWithOptionalEvent = Booking & {
@@ -24,13 +19,62 @@ function formatBooking(booking: BookingWithOptionalEvent): BookingResponse {
   return {
     ...rest,
     totalPrice: Number(booking.totalPrice),
-    ...(event && {
-      event: {
-        ...event,
-        ticketPrice: Number(event.ticketPrice),
-      },
-    }),
+    ...(event && { event: formatEvent(event) }),
   };
+}
+
+async function lockRowOrThrow(
+  tx: Prisma.TransactionClient,
+  table: 'Event' | 'Booking',
+  id: string,
+  notFoundMessage: string
+): Promise<void> {
+  if (!isValidUuid(id)) {
+    throw new AppError(404, notFoundMessage);
+  }
+
+  // Table identifier is restricted to a literal union; id is UUID-validated before casting.
+  const tableRef = Prisma.raw(`"${table}"`);
+  const rows = await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM ${tableRef} WHERE "id" = ${id}::uuid FOR UPDATE
+  `;
+
+  if (rows.length === 0) {
+    throw new AppError(404, notFoundMessage);
+  }
+}
+
+async function lockAndFindEvent(
+  tx: Prisma.TransactionClient,
+  eventId: string
+): Promise<Event> {
+  await lockRowOrThrow(tx, 'Event', eventId, 'Event not found');
+
+  const event = await tx.event.findUnique({ where: { id: eventId } });
+  if (!event) {
+    throw new AppError(404, 'Event not found');
+  }
+
+  return event;
+}
+
+async function lockAndFindOwnedBooking(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+  userId: string
+): Promise<Booking> {
+  await lockRowOrThrow(tx, 'Booking', bookingId, 'Booking not found');
+
+  const booking = await tx.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  if (booking.userId !== userId) {
+    throw new AppError(403, 'Forbidden');
+  }
+
+  return booking;
 }
 
 /**
@@ -42,21 +86,7 @@ export async function createBooking(
   input: CreateBookingInput
 ): Promise<BookingResponse> {
   const booking = await prisma.$transaction(async (tx) => {
-    const lockedEvents = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "Event" WHERE "id" = ${input.eventId}::uuid FOR UPDATE
-    `;
-
-    if (lockedEvents.length === 0) {
-      throw new AppError(404, 'Event not found');
-    }
-
-    const event = await tx.event.findUnique({
-      where: { id: input.eventId },
-    });
-
-    if (!event) {
-      throw new AppError(404, 'Event not found');
-    }
+    const event = await lockAndFindEvent(tx, input.eventId);
 
     if (event.dateTime.getTime() <= Date.now()) {
       throw new AppError(400, 'Cannot book tickets for a past event');
@@ -111,30 +141,8 @@ export async function cancelBooking(
   bookingId: string,
   userId: string
 ): Promise<BookingResponse> {
-  if (!UUID_REGEX.test(bookingId)) {
-    throw new AppError(404, 'Booking not found');
-  }
-
   const booking = await prisma.$transaction(async (tx) => {
-    const lockedBookings = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "Booking" WHERE "id" = ${bookingId}::uuid FOR UPDATE
-    `;
-
-    if (lockedBookings.length === 0) {
-      throw new AppError(404, 'Booking not found');
-    }
-
-    const existing = await tx.booking.findUnique({
-      where: { id: bookingId },
-    });
-
-    if (!existing) {
-      throw new AppError(404, 'Booking not found');
-    }
-
-    if (existing.userId !== userId) {
-      throw new AppError(403, 'Forbidden');
-    }
+    const existing = await lockAndFindOwnedBooking(tx, bookingId, userId);
 
     if (existing.status === 'CANCELLED') {
       throw new AppError(409, 'Booking is already cancelled');
