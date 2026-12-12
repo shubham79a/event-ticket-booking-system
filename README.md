@@ -7,6 +7,12 @@ Full-stack event ticketing and real-time seat capacity platform built with Node.
 - **Backend (`backend/src/`)**: Layered Express API (`server.ts` → `app.ts` → `middlewares/` → `routes/` → `controllers/` → `services/` → Prisma Client) backed by PostgreSQL with Zod request validation and JWT authentication (`ATTENDEE` and `ORGANIZER` roles).
 - **Frontend (`frontend/src/`)**: React + TypeScript SPA with role-aware navigation, event search/venue/category filtering, live INR (`₹`) pricing via `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`, booking management, and Organizer Studio CRUD.
 
+### Data Model Overview (`backend/prisma/schema.prisma`)
+
+- **`User`**: Stores `id` (UUID), `name`, `email` (unique), hashed `password`, and `role` (`ATTENDEE` | `ORGANIZER`).
+- **`Event`**: Stores `id` (UUID), unique event `code`, `title`, `category`, `venue`, `dateTime`, `price`, `totalSeats`, `availableSeats`, and `organizerId` (foreign key to `User`).
+- **`Booking`**: Stores `id` (UUID), `userId`, `eventId`, `tickets`, `totalPrice`, and `status` (`CONFIRMED` | `CANCELLED`), linking attendees to their reserved events.
+
 ### Concurrency & Atomic Seat Accounting
 
 Booking creation and cancellation in `backend/src/services/booking.service.ts` run inside `prisma.$transaction(...)` with PostgreSQL row-level locking (`SELECT "id" FROM "Event" WHERE "id" = ...::uuid FOR UPDATE` / `SELECT "id" FROM "Booking" ... FOR UPDATE`):
@@ -16,9 +22,30 @@ Booking creation and cancellation in `backend/src/services/booking.service.ts` r
 
 ---
 
-Local development setup instructions for running the PostgreSQL database, backend API, frontend app, database seed, and backend test suite.
+## API Overview
 
-## Prerequisites
+| Resource | Endpoints | Access | Key Behavior |
+| --- | --- | --- | --- |
+| **Health** | `GET /api/health` | Public | Verifies API and PostgreSQL readiness |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login` | Public | Issues signed JWTs with `ATTENDEE` or `ORGANIZER` role |
+| **Events** | `GET /api/events`, `GET /api/events/:id` | Public | Lists/fetches events with `search` and `venue` filtering |
+| **Events (Manage)** | `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id` | `ORGANIZER` | Owner-scoped CRUD; blocks reducing `totalSeats` below booked seats |
+| **Bookings** | `POST /api/bookings`, `GET /api/bookings/me`, booking cancellation endpoint | `ATTENDEE` / Auth | Atomic seat reservation and self-service cancellation with `FOR UPDATE` locking |
+
+---
+
+## Engineering & TDD Workflow
+
+- **Test-Driven Development**: All backend modules (Health, Auth, Events, Bookings, and concurrent seat-locking edge cases) were built iteratively (`RED` → `GREEN` → `REFACTOR`) with **43 passing Vitest + Supertest integration tests** against an isolated PostgreSQL test database.
+- **AI Session Logs**: Raw, unedited transcripts documenting architecture decisions, TDD loops, concurrency verification, frontend build, and database seeding are archived in [`prompts/`](prompts/).
+
+---
+
+## Local Development Setup
+
+Follow the steps below to run the PostgreSQL database, backend API, frontend app, database seed, and backend test suite locally.
+
+### Prerequisites
 
 - **Node.js** (v20 or higher) and **npm**
 - **Docker** and **Docker Compose** (for running PostgreSQL locally)
@@ -187,11 +214,34 @@ After running `npm run prisma:seed`, you can sign in with either account:
 
 ## Screenshots
 
-Place captured screenshots in `screenshots/` (for example: Home, Events, Event Detail / Booking, My Bookings, Organizer Studio, and passing backend test output) and link them here:
+### Home & Live Capacity Overview
 
-- `screenshots/home.png` — Landing page & live capacity overview
-- `screenshots/events.png` — Events catalog with category/venue filters and `₹` pricing
-- `screenshots/event-detail.png` — Event detail & live ticket total calculator
-- `screenshots/my-bookings.png` — Attendee reservations & cancellation flow
-- `screenshots/organizer-studio.png` — Organizer Studio event CRUD
-- `screenshots/tests.png` — Backend integration test suite (`43/43` passing)
+| Hero & Live Capacity Engine | Featured Events Strip |
+| :---: | :---: |
+| <img width="420" alt="Hero and Live Capacity Engine" src="https://github.com/user-attachments/assets/ee9fa60d-6ff9-42e1-b75e-e0caceb96f0f" /> | <img width="420" alt="Featured Events Strip" src="https://github.com/user-attachments/assets/f4722d0c-b5d7-4222-a9d3-45a8f298dfe3" /> |
+
+| Platform Capabilities | Attendee & Organizer Flows |
+| :---: | :---: |
+| <img width="420" alt="Platform Capabilities" src="https://github.com/user-attachments/assets/1af91e11-ead8-4a3b-8768-81f57f41ace3" /> | <img width="420" alt="Attendee and Organizer Flows" src="https://github.com/user-attachments/assets/f0482fef-41a3-4938-8c4f-f34b32d30268" /> |
+
+### Events Catalog & Modular Filtering
+
+| Search & Filter Toolbar | Upcoming Events Grid | Event States & Pricing |
+| :---: | :---: | :---: |
+| <img width="280" alt="Search and Filter Toolbar" src="https://github.com/user-attachments/assets/a759be25-337b-4398-957d-495f1365a861" /> | <img width="280" alt="Upcoming Events Grid" src="https://github.com/user-attachments/assets/eeecc53e-8088-40c9-8c76-ad0e65e38d61" /> | <img width="280" alt="Event States and Pricing" src="https://github.com/user-attachments/assets/3d894d48-3083-4516-81cf-6e8fb1664f83" /> |
+
+### Event Detail & Live Ticket Calculator
+
+<img width="650" alt="Event Detail and Live Ticket Calculator" src="https://github.com/user-attachments/assets/b370ee74-b22d-40ec-9a1f-67db3d2ce339" />
+
+### My Bookings & Self-Service Cancellation
+
+<img width="650" alt="My Bookings and Self-Service Cancellation" src="https://github.com/user-attachments/assets/c29b1165-607f-40da-ba4f-f1cb291e162e" />
+
+### Organizer Studio
+
+<img width="650" alt="Organizer Studio" src="https://github.com/user-attachments/assets/0a858ab3-6c08-4460-9ae2-ef32b5f7c2df" />
+
+### Backend Integration Tests (43/43 Passing)
+
+<img width="650" alt="Backend Integration Tests (43/43 Passing)" src="https://github.com/user-attachments/assets/666d8ccf-5da9-4c1e-af02-e292a4f6f445" />
