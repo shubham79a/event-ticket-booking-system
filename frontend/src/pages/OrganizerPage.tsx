@@ -327,7 +327,7 @@ export function OrganizerPage() {
 
             <div>
               <label htmlFor="ev-price" className="block text-sm font-medium text-slate-700">
-                Ticket Price (USD)
+                Ticket Price (₹)
               </label>
               <input
                 id="ev-price"
@@ -402,7 +402,7 @@ export function OrganizerPage() {
               key={ev.id}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
             >
-              <div className="space-y-1">
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
                     {ev.category}
@@ -411,15 +411,23 @@ export function OrganizerPage() {
                 </div>
                 <Link
                   to={`/events/${ev.id}`}
-                  className="block text-lg font-semibold text-slate-900 hover:text-indigo-600"
+                  className="block line-clamp-1 text-lg font-semibold text-slate-900 hover:text-indigo-600"
                 >
                   {ev.name}
                 </Link>
-                <p className="text-sm text-slate-600">
-                  {formatDateTime(ev.dateTime)} &middot; {ev.venue} &middot;{' '}
-                  {ev.ticketPrice === 0 ? 'Free' : formatCurrency(ev.ticketPrice)} &middot;{' '}
-                  {ev.availableSeats}/{ev.totalSeats} seats left
-                </p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-600">
+                  <span>{formatDateTime(ev.dateTime)}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span className="max-w-xs truncate" title={ev.venue}>
+                    {ev.venue}
+                  </span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>{ev.ticketPrice === 0 ? 'Free' : formatCurrency(ev.ticketPrice)}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>
+                    {ev.availableSeats}/{ev.totalSeats} seats left
+                  </span>
+                </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">

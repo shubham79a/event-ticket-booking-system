@@ -1,10 +1,17 @@
 import { ApiError } from './api';
 
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
+export function formatCurrency(amount: number | string): string {
+  const numericAmount = Number(amount);
+  if (Number.isNaN(numericAmount)) {
+    return String(amount);
+  }
+  const hasDecimals = !Number.isInteger(numericAmount);
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
-  }).format(amount);
+    currency: 'INR',
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(numericAmount);
 }
 
 export function formatDateTime(isoString: string): string {

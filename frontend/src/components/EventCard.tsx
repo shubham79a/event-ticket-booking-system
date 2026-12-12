@@ -31,11 +31,11 @@ export function EventCard({ event }: EventCardProps) {
   const accentGradient = getCategoryAccent(event.category);
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg">
       <div className={`h-1.5 w-full bg-gradient-to-r ${accentGradient}`} />
 
-      <div className="flex flex-1 flex-col justify-between p-5">
-        <div>
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex-1 pb-5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/10">
               {event.category}
@@ -45,7 +45,7 @@ export function EventCard({ event }: EventCardProps) {
             </span>
           </div>
 
-          <h3 className="mt-3 text-lg font-bold tracking-tight text-slate-900 line-clamp-2 transition-colors group-hover:text-indigo-700">
+          <h3 className="mt-3 min-h-[3.5rem] text-lg font-bold tracking-tight text-slate-900 line-clamp-2 transition-colors group-hover:text-indigo-700">
             {event.name}
           </h3>
 
@@ -92,7 +92,7 @@ export function EventCard({ event }: EventCardProps) {
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+        <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
               Ticket Price

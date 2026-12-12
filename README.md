@@ -1,5 +1,21 @@
 # StagePass — Event Ticket Booking System
 
+Full-stack event ticketing and real-time seat capacity platform built with Node.js, TypeScript, Express, Prisma, PostgreSQL, React, Vite, and Tailwind CSS.
+
+## Architecture Overview
+
+- **Backend (`backend/src/`)**: Layered Express API (`server.ts` → `app.ts` → `middlewares/` → `routes/` → `controllers/` → `services/` → Prisma Client) backed by PostgreSQL with Zod request validation and JWT authentication (`ATTENDEE` and `ORGANIZER` roles).
+- **Frontend (`frontend/src/`)**: React + TypeScript SPA with role-aware navigation, event search/venue/category filtering, live INR (`₹`) pricing via `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`, booking management, and Organizer Studio CRUD.
+
+### Concurrency & Atomic Seat Accounting
+
+Booking creation and cancellation in `backend/src/services/booking.service.ts` run inside `prisma.$transaction(...)` with PostgreSQL row-level locking (`SELECT "id" FROM "Event" WHERE "id" = ...::uuid FOR UPDATE` / `SELECT "id" FROM "Booking" ... FOR UPDATE`):
+
+- **No Overselling (`createBooking`)**: Locks the target `Event` row before checking future `dateTime` and `availableSeats >= tickets`, decrements `availableSeats`, and inserts a `CONFIRMED` booking with computed `totalPrice`. Concurrent requests for the last remaining seats serialize on the row lock so `availableSeats` never drops below `0`.
+- **Safe Cancellation (`cancelBooking`)**: Locks the `Booking` row, verifies ownership (`403` otherwise) and current status (`409` if already `CANCELLED`), restores `availableSeats`, and marks the booking `CANCELLED` atomically without double-restoring seats.
+
+---
+
 Local development setup instructions for running the PostgreSQL database, backend API, frontend app, database seed, and backend test suite.
 
 ## Prerequisites
@@ -166,3 +182,16 @@ After running `npm run prisma:seed`, you can sign in with either account:
 | --- | --- | --- |
 | `ORGANIZER` | `organizer@stagepass.dev` | `Organizer@123` |
 | `ATTENDEE` | `attendee@stagepass.dev` | `Attendee@123` |
+
+---
+
+## Screenshots
+
+Place captured screenshots in `screenshots/` (for example: Home, Events, Event Detail / Booking, My Bookings, Organizer Studio, and passing backend test output) and link them here:
+
+- `screenshots/home.png` — Landing page & live capacity overview
+- `screenshots/events.png` — Events catalog with category/venue filters and `₹` pricing
+- `screenshots/event-detail.png` — Event detail & live ticket total calculator
+- `screenshots/my-bookings.png` — Attendee reservations & cancellation flow
+- `screenshots/organizer-studio.png` — Organizer Studio event CRUD
+- `screenshots/tests.png` — Backend integration test suite (`43/43` passing)

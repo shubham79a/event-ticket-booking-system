@@ -101,7 +101,7 @@ export function HeroSection() {
             <div className="mt-3 rounded-xl bg-slate-950/40 p-3.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-indigo-200">Instant Seat Sync</span>
-                <span className="font-semibold text-white">availableSeats / totalSeats</span>
+                <span className="font-semibold text-white">Live Seat Availability</span>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full w-3/4 rounded-full bg-indigo-400" />
