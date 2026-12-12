@@ -2,6 +2,7 @@ import express from 'express';
 import { env } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
 import { authRouter } from './routes/auth.routes';
+import { bookingRouter } from './routes/booking.routes';
 import { eventRouter } from './routes/event.routes';
 import { healthRouter } from './routes/health.routes';
 
@@ -30,6 +31,7 @@ app.use(express.json());
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/events', eventRouter);
+app.use('/api/bookings', bookingRouter);
 app.use(errorHandler);
 
 export default app;
