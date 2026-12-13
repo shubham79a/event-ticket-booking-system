@@ -2,6 +2,11 @@
 
 Full-stack event ticketing and real-time seat capacity platform built with Node.js, TypeScript, Express, Prisma, PostgreSQL, React, Vite, and Tailwind CSS.
 
+## Walkthrough Video
+
+- **Video Demo (YouTube):** [Watch the StagePass End-to-End Walkthrough](https://www.youtube.com/watch?v=ea2evDvVHrI) (`https://www.youtube.com/watch?v=ea2evDvVHrI`)
+- **Covers:** Incremental TDD commit progression (`RED` → `GREEN` → `REFACTOR`), archived AI session logs in `prompts/`, live execution of all **43/43** integration tests, full Attendee & Organizer flows, and transactional PostgreSQL `FOR UPDATE` row-level locking.
+
 ## Architecture Overview
 
 - **Backend (`backend/src/`)**: Layered Express API (`server.ts` → `app.ts` → `middlewares/` → `routes/` → `controllers/` → `services/` → Prisma Client) backed by PostgreSQL with Zod request validation and JWT authentication (`ATTENDEE` and `ORGANIZER` roles).
